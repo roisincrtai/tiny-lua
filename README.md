@@ -9,7 +9,7 @@ It runs scripts in the Lua language with the `string`, `table`, `math` and `os` 
 ```cpp
 #include "tiny-lua.hpp"
 
-swiftpal::lua::Runtime runtime;
+tinylua::Runtime runtime;
 std::string error;
 runtime.setPrint([](std::string_view text) { /* show text */ });
 runtime.execute("print(1 + 2)", "example", error);
@@ -28,7 +28,7 @@ src/
   tiny-lua.cpp        the interpreter
   embedded.hpp        modules built into a program
   cmake/embed.cmake   lua_embed(): turns Lua files into such modules
-  tests/              test executable
+tests/                test executable
 ```
 
 ## Building
@@ -36,6 +36,7 @@ src/
 ```
 cmake -S . -B build
 cmake --build build
+ctest --test-dir build
 ```
 
-As part of a larger project, `add_subdirectory(tiny-lua)` gives the static library `swift_pal_lua` and the `lua_embed()` function.
+As part of a larger project, `add_subdirectory(tiny-lua)` gives the static library `tiny_lua` and the `lua_embed()` function.

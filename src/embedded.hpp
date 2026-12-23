@@ -3,7 +3,7 @@
 #include <span>
 #include <string_view>
 
-namespace swiftpal::lua {
+namespace tinylua {
 
 struct EmbeddedModule {
     std::string_view name;

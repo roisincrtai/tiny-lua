@@ -17,7 +17,7 @@
 #include <unordered_map>
 #include <utility>
 
-namespace swiftpal::lua {
+namespace tinylua {
 
 bool truthy(const Value &value) {
     if (std::holds_alternative<std::monostate>(value)) return false;

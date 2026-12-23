@@ -11,7 +11,7 @@
 #include <variant>
 #include <vector>
 
-namespace swiftpal::lua {
+namespace tinylua {
 
 struct TableReference {
     std::size_t index;

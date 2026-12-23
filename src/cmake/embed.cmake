@@ -9,7 +9,7 @@ function(lua_embed output namespace name)
     endforeach()
     file(WRITE "${output}.in"
         "#include \"embedded.hpp\"\n\nnamespace ${namespace} {\n\n"
-        "std::span<const swiftpal::lua::EmbeddedModule> ${name}() {\n"
-        "    static constexpr swiftpal::lua::EmbeddedModule kModules[] = {\n${entries}};\n    return kModules;\n}\n\n}\n")
+        "std::span<const tinylua::EmbeddedModule> ${name}() {\n"
+        "    static constexpr tinylua::EmbeddedModule kModules[] = {\n${entries}};\n    return kModules;\n}\n\n}\n")
     configure_file("${output}.in" "${output}" COPYONLY)
 endfunction()

@@ -1,5 +1,4 @@
 #include "tiny-lua.hpp"
-#include "smod.hpp"
 
 #include <array>
 #include <chrono>
@@ -10,8 +9,8 @@
 #include <thread>
 
 namespace {
-using swiftpal::lua::Runtime;
-using swiftpal::lua::Value;
+using tinylua::Runtime;
+using tinylua::Value;
 int failures = 0;
 
 void check(bool condition, const char *description) {
@@ -126,7 +125,7 @@ void language() {
     check(runtime.global("bits") == Value(19.0), "bit32 library");
     check(runtime.global("floored") == Value(-3.0) && runtime.global("packed") == Value(3.0) &&
           runtime.global("varargs") == Value(std::string("b")), "math, table.pack and select");
-    std::vector<swiftpal::lua::Value> results;
+    std::vector<tinylua::Value> results;
     std::string error;
     auto native = runtime.function([](Runtime &, std::span<const Value> args) -> std::vector<Value> {
         return {Value(std::get<double>(args[0]) * 2)};
@@ -235,71 +234,10 @@ void halting() {
     other.join();
 }
 
-void installation(const std::filesystem::path &directory) {
-    if (!std::filesystem::exists(directory)) {
-        std::puts("PAL2 configuration tests require a local installation. Synthetic Lua checks ran.");
-        return;
-    }
-    auto archive = swiftpal::resource::SmodArchive::load(directory / "script_index.ssmod");
-    check(archive.has_value(), "Open PAL2 script archive");
-    if (!archive) return;
-    static constexpr std::array names{
-        "ScancodeDefine.lua", "Const.lua", "Define.lua", "Setting.lua", "TSW_Append.lua", "ACT_Append.lua",
-        "Sound_Append.lua", "GameData_ACTDefine.lua", "GameData_MusicFiles.lua", "GameData_MapDetail.lua",
-        "GameData_Char.lua", "GameData_NewGame.lua", "GameData_FunnelSetting.lua"};
-    Runtime runtime;
-    unsigned executed = 0;
-    for (auto name : names) {
-        bool found = false;
-        for (std::size_t index = 0; index < archive->entries().size(); ++index) {
-            if (archive->entries()[index].name != name) continue;
-            found = true;
-            std::string error;
-            const auto bytes = archive->readDecoded(index,error);
-            check(bytes.has_value(), "Decode Lua configuration record");
-            if (bytes && runtime.execute(std::string_view(reinterpret_cast<const char *>(bytes->data()),bytes->size()),error)) {
-                ++executed;
-            } else {
-                check(false, "Execute PAL2 configuration with our Lua runtime");
-                std::fprintf(stderr, "%s: %s\n", name, error.c_str());
-            }
-        }
-        check(found, "Required configuration script exists");
-    }
-    const auto game = runtime.global("GameData");
-    const auto start = runtime.field(game, std::string("NewGame"));
-    check(runtime.field(start, std::string("StartMapID")) == Value(501.0) &&
-          runtime.field(start, std::string("Script")) == Value(147.0), "PAL2 new game configuration is interpreted from its script");
-    runtime.setGlobal("log", runtime.function([](Runtime &, std::span<const Value>) -> std::vector<Value> { return {}; }));
-    static constexpr std::array functionScripts{"GameData_cFunction.lua", "Function_Repository.lua", "OnEvent.lua", "OnEvent_Input.lua"};
-    for (auto name : functionScripts) {
-        for (std::size_t index = 0; index < archive->entries().size(); ++index) {
-            if (archive->entries()[index].name != name) continue;
-            std::string error;
-            const auto bytes = archive->readDecoded(index, error);
-            if (bytes && runtime.execute(std::string_view(reinterpret_cast<const char *>(bytes->data()), bytes->size()), name, error)) {
-                ++executed;
-            } else {
-                check(false, "Execute PAL2 function script with our Lua runtime");
-                std::fprintf(stderr, "%s: %s\n", name, error.c_str());
-            }
-        }
-    }
-    std::vector<Value> results;
-    std::string error;
-    check(runtime.call(runtime.field(game, std::string("Init")), {}, results, error), "Call GameData.Init");
-    check(run(runtime, "SaveData.Char[3] = {x = 5, Name = 'A'}"), "Populate save data");
-    check(runtime.call(runtime.field(game, std::string("SendAllSaveData")), {}, results, error) && results.size() == 1 &&
-          std::get_if<std::string>(&results[0]) && std::get<std::string>(results[0]).starts_with("SaveData={\n"),
-          "GameData.SendAllSaveData serializes progress");
-    check(runtime.call(runtime.field(runtime.field(runtime.global("OnEvent"), std::string("SysInit")), 1.0), {}, results, error),
-          "OnEvent.SysInit handlers are callable");
-    std::printf("Executed %u PAL2 Lua scripts through our runtime.\n", executed);
-}
 }
 
 void routines() {
-    using swiftpal::lua::Routine;
+    using tinylua::Routine;
     using Progress = Routine::Progress;
     Runtime runtime;
     std::string heard;
@@ -383,8 +321,7 @@ void routines() {
     check(orphan.resume(steps) == Progress::Failed && !orphan.error().empty(), "A routine whose runtime has ended fails instead of running on");
 }
 
-int main(int argc, char **argv) {
-    if (argc != 2) return 2;
+int main() {
     synthetic();
     language();
     modules();
@@ -392,6 +329,5 @@ int main(int argc, char **argv) {
     garbageWithoutAsking();
     halting();
     routines();
-    installation(argv[1]);
     return failures == 0 ? 0 : 1;
 }
